@@ -114,7 +114,7 @@
     const g = PACK ? PACK.guides : [];
     const pop = POPULAR.map(id => g.find(x => x.id === id)).filter(Boolean);
     let status = '';
-    if (!session()) status = `<div class="card signin"><img class="logo" src="img/logo.png" alt="REDEFINE" width="110" height="64"><h2>Get started</h2><p style="margin-bottom:12px">Sign in once with your name and the REDEFINE team code to download the ePartner guides. After that the guides work even without internet.</p><button class="btn primary block" data-signin>Sign in</button></div>`;
+    if (!session()) status = `<div class="card signin"><img class="logo" src="img/logo.png" alt="REDEFINE" width="110" height="64"><h2>Get started</h2><p style="margin-bottom:12px">Sign in once with your REDEFINE login (phone + email + PIN) to download the ePartner guides. After that the guides work even without internet.</p><button class="btn primary block" data-signin>Sign in</button></div>`;
     else if (!PACK) status = packState && packState !== 'ok'
       ? `<div class="notice">${esc(PACK_MSG[packState] || PACK_MSG.offline)}</div><button class="btn block" data-retry style="margin-bottom:12px">Try again</button>`
       : `<div class="loading"><div class="spin"></div>Downloading the ePartner guides (about 2 MB)…</div>`;
@@ -566,7 +566,15 @@
   }
   async function copy(t) { try { await navigator.clipboard.writeText(t); toast('Copied. Paste it in WhatsApp.'); } catch (e) { sheet(`<h3>Copy this</h3><textarea style="width:100%;min-height:200px">${esc(t)}</textarea><button class="btn block" data-x>Close</button>`, el => { $('[data-x]', el).onclick = closeSheet; }); } }
 
+  // REDEFINE Login (phone + email + PIN, the same on every REDEFINE app). The owner can still use the owner code.
   function signIn() {
+    if (window.RLTeam && CFG.loginApi) return RLTeam.signIn({api: CFG.api, loginApi: CFG.loginApi, appName: 'No Need Ask IO', cancelable: true}).then(r => {
+      if (r.session) { save('nnaio.session', r.session); packState = null; return true; }
+      return r.old ? oldSignIn() : false;
+    });
+    return oldSignIn();
+  }
+  function oldSignIn() {
     return new Promise(done => {
       const el = sheet(`<h3>Sign in to the team server</h3><p>Enter your name and the REDEFINE team code (the same one as Form Filler). The ePartner guides then download to this phone.</p>
         <div class="f"><label for="gName">Your name</label><input id="gName" autocomplete="name"></div>
@@ -598,8 +606,8 @@
       $('[data-x]', el).onclick = closeSheet;
       $('[data-sync]', el).onclick = async () => { closeSheet(); if (!session()) return toast('Sign in first'); toast('Checking…'); await syncPack(); if (packState === 'ok') toast('You have the latest guides'); else toast(PACK_MSG[packState] || PACK_MSG.offline); };
       $('[data-own]', el).onclick = () => { closeSheet(); ownerUpload(); };
-      const o = $('[data-out]', el); if (o) o.onclick = () => sheet(`<h3>Sign out?</h3><p>The guides stay on this phone. You need the team code again to ask the AI.</p><div class="row"><button class="btn" data-x>Cancel</button><button class="btn primary" data-ok>Sign out</button></div>`, e2 => {
-        $('[data-x]', e2).onclick = closeSheet; $('[data-ok]', e2).onclick = () => { save('nnaio.session', null); if (load('rff.session', null)) toast('Note: your Form Filler sign-in on this phone is still active'); closeSheet(); render(); };
+      const o = $('[data-out]', el); if (o) o.onclick = () => sheet(`<h3>Sign out?</h3><p>The guides stay on this phone. You need to sign in again to ask the AI.</p><div class="row"><button class="btn" data-x>Cancel</button><button class="btn primary" data-ok>Sign out</button></div>`, e2 => {
+        $('[data-x]', e2).onclick = closeSheet; $('[data-ok]', e2).onclick = () => { if (window.RLTeam) RLTeam.signOut(CFG.api, session(), CFG.loginApi); save('nnaio.session', null); if (load('rff.session', null)) toast('Note: your Form Filler sign-in on this phone is still active'); closeSheet(); render(); };
       });
       const i = $('[data-in]', el); if (i) i.onclick = () => { closeSheet(); signIn().then(ok => { if (ok) { render(); syncPack(); } }); };
     });
