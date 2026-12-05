@@ -177,3 +177,69 @@ details.sources li{font-size:13px;color:var(--muted);margin:5px 0}
 /* "before I answer" question with tap-able replies */
 .clarify{display:flex;flex-direction:column;gap:8px}
 .clarify .btn{justify-content:flex-start;text-align:left;min-height:46px;border-color:var(--gold);background:#fff}
+
+/* ===== iPhone feel: depth + motion =====
+   One easing family like iOS: --ease (quick out, soft landing) and --spring (tiny overshoot).
+   Depth = a thin top highlight + layered soft shadows; glass only on the top bar. The screenshot viewer (pinch / zoom) only fades in.
+   Reduced motion turns it all off (bottom). */
+:root{--ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.34,1.36,.64,1);
+  --sh1:0 1px 1px rgba(40,32,16,.04),0 2px 6px rgba(40,32,16,.05),0 10px 24px -8px rgba(40,32,16,.12);
+  --sh2:0 2px 4px rgba(40,32,16,.06),0 12px 32px -6px rgba(40,32,16,.2);
+  --hi:inset 0 1px 0 rgba(255,255,255,.75)}
+/* top bar: dark glass with a soft lower edge */
+.bar{background:color-mix(in srgb,var(--ink) 86%,transparent);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);box-shadow:inset 0 -1px 0 rgba(255,255,255,.06),0 6px 18px -10px rgba(0,0,0,.45);view-transition-name:topbar}
+/* surfaces float */
+.card,.item,.step,.answer,.tips,.clinic,.follow,details.sources{box-shadow:var(--hi),var(--sh1)}
+.card,.item,.step,.answer,.clinic,.follow{border-color:color-mix(in srgb,var(--line) 75%,transparent)}
+.ask{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(11,12,16,.12),0 16px 34px -12px rgba(11,12,16,.5)}
+.help{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),var(--sh2)}
+.att{box-shadow:var(--hi),0 2px 6px -2px rgba(40,32,16,.15)}
+/* buttons: a light top edge so they look pressable; the gold button is the glossy main action */
+.btn{box-shadow:var(--hi),0 1px 2px rgba(40,32,16,.07)}
+.btn.primary{background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 4px rgba(185,133,42,.25),0 8px 18px -8px rgba(185,133,42,.6)}
+.btn.dark{box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 4px rgba(11,12,16,.2),0 8px 18px -8px rgba(11,12,16,.5)}
+.btn.ghost,.btn:disabled{box-shadow:none}
+.attach.dark .row .btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.chip{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.chip.hot{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 10px -4px rgba(232,176,75,.6)}
+/* press feedback: everything tappable sinks a little and springs back */
+.btn,.chip,.ib,.item,.shot,.att .rm,.foot button{transition:transform .35s var(--spring),opacity .2s,box-shadow .25s var(--ease),background-color .2s,color .2s,border-color .2s}
+.btn:active:not(:disabled),.chip:active,.ib:active,.att .rm:active,.foot button:active{transform:scale(.95);transition-duration:.08s}
+.item:active,.shot:active{transform:scale(.98);transition-duration:.1s}
+/* sheets: the page dims, the box springs up from the bottom with a grabber; swipe down closes it (app.js) */
+.sheet:not([hidden]){animation:nnaScrimIn .32s var(--ease)}
+.sheet .box{position:relative;animation:nnaSheetIn .5s var(--ease);border-radius:22px 22px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 -12px 40px rgba(0,0,0,.22);will-change:transform;padding-top:24px}
+.sheet .box::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:color-mix(in srgb,var(--muted) 40%,transparent)}
+.sheet.swap{animation:none}.sheet.swap .box{animation:nnaFadeIn .22s var(--ease)}
+.sheet .box.dragging{animation:none;transition:none}
+.sheet .box.snap{transition:transform .45s var(--ease)}
+.sheet.sheet-ghost{pointer-events:none;z-index:49;animation:nnaScrimOut .3s var(--ease) forwards}
+.sheet.sheet-ghost .box{animation:nnaSheetOut .32s var(--ease) forwards}
+@keyframes nnaScrimIn{from{background-color:rgba(11,12,16,0)}}
+@keyframes nnaScrimOut{to{background-color:rgba(11,12,16,0)}}
+@keyframes nnaSheetIn{from{transform:translate3d(0,100%,0)}}
+@keyframes nnaSheetOut{to{transform:translate3d(0,105%,0)}}
+@keyframes nnaFadeIn{from{opacity:.4}}
+@media (min-width:760px){.sheet .box{padding-top:20px}.sheet .box::before{display:none}}
+.viewer:not([hidden]){animation:nnaFade .25s var(--ease)}
+@keyframes nnaFade{from{opacity:0}}
+/* page push like iOS (View Transitions; app.js hashchange). The top bar cross-fades in place. */
+.wrap{view-transition-name:page}
+::view-transition-group(*){animation-duration:.42s;animation-timing-function:var(--ease)}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+html[data-nav=push]::view-transition-old(page){animation:.42s var(--ease) both nna-vt-out-l}
+html[data-nav=push]::view-transition-new(page){animation:.42s var(--ease) both nna-vt-in-r}
+html[data-nav=back]::view-transition-old(page){animation:.42s var(--ease) both nna-vt-out-r;z-index:2}
+html[data-nav=back]::view-transition-new(page){animation:.42s var(--ease) both nna-vt-in-l}
+html[data-nav=fade]::view-transition-old(page){animation:.2s ease-out both nna-vt-fade-out}
+html[data-nav=fade]::view-transition-new(page){animation:.28s var(--ease) both nna-vt-fade-in}
+@keyframes nna-vt-in-r{from{transform:translateX(100%)}}
+@keyframes nna-vt-out-l{to{transform:translateX(-28%);filter:brightness(.85)}}
+@keyframes nna-vt-out-r{to{transform:translateX(100%)}}
+@keyframes nna-vt-in-l{from{transform:translateX(-28%);filter:brightness(.85)}}
+@keyframes nna-vt-fade-out{to{opacity:0}}
+@keyframes nna-vt-fade-in{from{opacity:0;transform:scale(.985)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}

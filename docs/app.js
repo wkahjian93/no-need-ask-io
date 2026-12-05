@@ -64,11 +64,58 @@
   let toastT = 0;
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
   function sheet(html, after) {
-    const el = $('#sheet'); el.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; el.hidden = false;
+    const el = $('#sheet'); el.classList.toggle('swap', !el.hidden); el.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; el.hidden = false;
     el.onclick = e => { if (e.target === el) closeSheet(); };
     if (after) after(el); return el;
   }
-  function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; }
+  /* iPhone feel: closing slides the box down on a copy, so #sheet is empty at once (code that closes one box and opens the next keeps working) */
+  const reducedMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function closeSheet() {
+    const el = $('#sheet'), box = $('.box', el);
+    if (!el.hidden && box && !reducedMotion()) {
+      const g = el.cloneNode(true), cb = $('.box', g), cur = box.style.transform;
+      g.removeAttribute('id'); g.className = 'sheet sheet-ghost'; g.setAttribute('aria-hidden', 'true'); g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+      cb.classList.remove('dragging', 'snap'); cb.style.transform = '';
+      document.body.appendChild(g); cb.scrollTop = box.scrollTop;
+      if (cur) { cb.style.animation = 'none'; cb.style.transform = cur; void cb.offsetWidth; cb.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)'; cb.style.transform = 'translate3d(0,105%,0)'; }
+      setTimeout(() => g.remove(), 360);
+    }
+    el.hidden = true; el.innerHTML = ''; el.style.backgroundColor = ''; el.classList.remove('swap');
+  }
+  /* swipe the box down to close it: phone width, from the top of the box, only on boxes a tap outside also closes; once something is typed it only stretches */
+  let SW = null;
+  document.addEventListener('touchstart', ev => {
+    SW = null;
+    const el = $('#sheet'), box = ev.target.closest && ev.target.closest('#sheet > .box');
+    if (!box || !el.onclick || ev.touches.length > 1 || innerWidth >= 760) return;
+    if (ev.target.closest('input, textarea, select, .tray') || box.scrollTop > 0) return;
+    SW = {box, y: ev.touches[0].clientY, x: ev.touches[0].clientX, t: Date.now(), dy: 0, on: false};
+  }, {passive: true});
+  document.addEventListener('touchmove', ev => {
+    if (!SW) return;
+    const dy = ev.touches[0].clientY - SW.y, dx = ev.touches[0].clientX - SW.x;
+    if (!SW.on) {
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || SW.box.scrollTop > 0) { SW = null; return; }
+      SW.on = true; SW.box.classList.remove('snap'); SW.box.classList.add('dragging');
+    }
+    if (ev.cancelable) ev.preventDefault();
+    SW.dy = Math.max(0, dy); if (SW.box.classList.contains('dirty')) SW.dy = Math.pow(SW.dy, .75);
+    SW.box.style.transform = 'translate3d(0,' + SW.dy + 'px,0)';
+    const el = $('#sheet'); el.style.transition = 'none'; el.style.backgroundColor = 'rgba(11,12,16,' + (.55 * Math.max(.15, 1 - SW.dy / (SW.box.offsetHeight || 600))).toFixed(3) + ')';
+  }, {passive: false});
+  function swipeEnd() {
+    if (!SW) return; const s = SW; SW = null; if (!s.on) return;
+    const v = s.dy / Math.max(1, Date.now() - s.t), box = s.box, el = $('#sheet');
+    box.classList.remove('dragging');
+    if (!box.classList.contains('dirty') && el.onclick && (s.dy > Math.min(140, box.offsetHeight * .3) || (v > .5 && s.dy > 30))) return closeSheet();
+    el.style.transition = 'background-color .3s'; el.style.backgroundColor = '';
+    box.classList.add('snap'); box.style.transform = '';
+    setTimeout(() => box.classList.remove('snap'), 460);
+  }
+  document.addEventListener('touchend', swipeEnd); document.addEventListener('touchcancel', swipeEnd);
+  document.addEventListener('input', ev => { const box = ev.target.closest && ev.target.closest('#sheet > .box'); if (box && /INPUT|TEXTAREA/.test(ev.target.tagName) && ev.target.type !== 'checkbox' && ev.target.type !== 'radio') box.classList.add('dirty'); });
+  document.addEventListener('touchstart', () => {}, {passive: true});   // lets iPhone show :active (the press-down look)
   const shotSrc = id => PACK && PACK.shots[id] ? 'data:image/jpeg;base64,' + PACK.shots[id] : '';
   function openViewer(id, caption) {
     const v = $('#viewer');
@@ -82,7 +129,23 @@
   /* ---------- routing: #/  #/g/<id>  #/ask  #/all ---------- */
   let current = {q: '', turns: []}; // this chat only lives in memory: refresh = fresh start
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
-  addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+  /* iPhone feel: a deeper page pushes in from the right, going back slides it away, same-level pages fade (View Transitions; instant without them) */
+  let lastHash = location.hash || '#/';
+  const depth = h => h.startsWith('#/g/') ? 2 : (h === '#/' || h === '' || h === '#') ? 0 : 1;
+  addEventListener('hashchange', () => {
+    const from = lastHash, to = location.hash || '#/'; lastHash = to;
+    const a = depth(from), b = depth(to), kind = from === to ? '' : b > a ? 'push' : b < a ? 'back' : 'fade';
+    withMotion(kind, () => { render(); scrollTo(0, 0); });
+  });
+  function withMotion(kind, fn) {
+    if (!document.startViewTransition || reducedMotion() || document.hidden || !kind) return fn();
+    const de = document.documentElement; de.dataset.nav = kind;
+    try {
+      const vt = document.startViewTransition(fn);
+      vt.ready.catch(() => {}); vt.updateCallbackDone.catch(() => {});
+      vt.finished.then(() => { if (de.dataset.nav === kind) delete de.dataset.nav; }, () => { delete de.dataset.nav; });
+    } catch (e) { delete de.dataset.nav; fn(); }
+  }
 
   function bar(title, sub, back) {
     return `<header class="bar">${back ? `<button class="ib" data-back aria-label="Back">${ICON.back}</button>` : ''}

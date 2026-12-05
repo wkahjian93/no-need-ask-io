@@ -21,6 +21,7 @@
    - Distances are straight-line. Always call the clinic before booking. The location is worked out on the phone and never saved or sent.
 7. **Copy steps** puts the steps on your clipboard so you can paste them into WhatsApp.
 8. Still stuck? The app sends you to ICM or Agent Careline 03-4259 8111. Tell your IO what you already tried.
+9. It feels like an iPhone app: buttons sink when you press them, pages slide in and back, and pop-up boxes slide up from the bottom (swipe one down to close it).
 
 **Never type client details** (IC, phone, policy number). The app spots them in typed text and asks you to remove them before anything is sent. It can't check photos or PDFs, so cover or crop those details yourself where you can. The AI is told never to repeat them.
 
