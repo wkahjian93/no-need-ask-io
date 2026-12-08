@@ -6,7 +6,13 @@
 ## For agents (send this to the team)
 1. Open the app link on your phone and tap **Add to Home Screen**.
 2. Tap **Sign in** and enter your name and the REDEFINE team code (the same one as Form Filler). The guides then download, and after that they work without internet.
-3. Type your question in English, 中文 or BM, then tap **Show me how**.
+3. **Pick a category** on the home screen, so the AI reads the right part of GE's documents first:
+   - **What do you need in ePartner:** how to do things in ePartner, with screenshots (commission, login, forms, e-Policy, ICM, DCMS).
+   - **Underwriting guide** (client not yet in force / still buying): medical check-ups, health conditions, limits, BMI, and **Find nearest panel clinic**.
+   - **Customer service** (policy already in force): surrender, policy loan, nominee, address, lapse, claims.
+   - **Product details:** SPY, SHP, GMV, critical illness riders, waivers and other plans.
+
+   Each category has tap-to-ask questions. Or type your own question in English, 中文 or BM and tap **Ask** (or use **Ask anything** on the home screen).
    - Common questions such as commission, login, forms, e-policy or ICM open a step-by-step guide right away, with screenshots. Tap a picture to zoom in.
    - Questions about rules or facts (e.g. "SPYE2 free-look how many days?") go to the AI. Wait 10 to 30 seconds. The answer shows which ePartner document it came from.
 4. **Ask a follow-up** in the box under the answer, like a chat. For example: "How about for SRM?" or "那个表格在哪里？". The AI remembers the chat until you tap **New question** or refresh the app. Nothing is saved, on the phone or on the server.

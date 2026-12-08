@@ -19,6 +19,34 @@
   };
   const POPULAR = ['login', 'commission', 'dcms', 'forms', 'client-details', 'e-policy', 'icm', 'cs-status', 'hotline', 'tcf', 'mpos', 'inbox', 'underwriting', 'product', 'pdf-passcode', 'rop', 'cs-manual'];
 
+  /* ---------- the 4 categories: each one tells the AI which part of the library to read first ---------- */
+  const CAT_ICON = {
+    epartner: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9h6M7 12h10"/></svg>',
+    uw: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M12 9v6M9 12h6"/></svg>',
+    cs: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0116 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19c0 1.5-2 2.5-5 2.5"/></svg>',
+    product: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>'
+  };
+  const CATS = {
+    epartner: {title: 'What do you need in ePartner', zh: 'ePartner 怎么用', sub: 'Step by step', src: 'the step-by-step guides and ePartner pages', desc: 'Commission, login, forms, e-Policy, ICM, DCMS…',
+      ph: 'e.g. How to check my commission?  /  怎样下载电子保单？  /  Macam mana nak hantar ICM?', guides: POPULAR, chips: []},
+    uw: {title: 'Underwriting guide', zh: '核保指南 · 投保前', sub: 'Before in force', src: 'the Field Underwriting Guide', desc: 'Medical checks, health conditions, limits, panel clinics',
+      ph: 'e.g. Client has diabetes, can still buy?  /  客户有高血压可以买吗？', guides: ['underwriting', 'panel', 'nftf'], clinic: true,
+      chips: ['When does my client need a medical check-up?', 'Client has diabetes, can he still buy?', 'Client has high blood pressure, can he buy?', 'What is the BMI limit?',
+        'How long are medical reports valid?', 'Who pays for the medical report?', 'Can a foreigner buy?', 'Who counts as a smoker?', 'Maximum cover for a housewife or student?', 'Can I submit without meeting the client face to face?']},
+    cs: {title: 'Customer service', zh: '客户服务 · 已生效保单', sub: 'Policy already in force', src: 'the Customer Service Manual', desc: 'Surrender, loan, nominee, address, lapse, claims…',
+      ph: 'e.g. Client wants to change nominee  /  客户想退保  /  polisi luput', guides: ['cs-status', 'cs-manual', 'claim', 'e-policy', 'premium-statement', 'rop'],
+      chips: ['Client wants to surrender: documents and how long?', 'How much can the client borrow (policy loan)?', 'Policy lapsed: how to reinstate?', 'Client cannot afford the premium any more: options?',
+        'Change nominee: what documents?', 'Client moved house: change address', 'Change payment from monthly to yearly', 'ILP partial withdrawal', 'ILP fund switching',
+        'Cancel within the free-look period', 'Add a rider to an existing policy', 'Client lost the policy contract', 'How do I submit a claim?']},
+    product: {title: 'Product details', zh: '产品资料', sub: 'Plans and riders', src: 'the Agency Manuals and FAQs', desc: 'SPY, SHP, GMV, CI riders, waivers…',
+      ph: 'e.g. SHP entry age?  /  SMCC 可以赔几次？  /  SPY-100 vs SPY-80', guides: ['product', 'fund-price'],
+      chips: ['SPY-100 vs SPY-80', 'Smart Health Protector (SHP)', 'GREAT MediValue (GMV)', 'SHP or GMV: which one?', 'Smart Multi Critical Care (SMCC)', 'Smart Critical Relief (SCR)',
+        'Smart Early Payout CriticalCare (U806)', 'IL CI Benefit Rider (U807)', 'Waiver riders U808 and U810', 'Smart Baby Shield Plus', 'Smart Revive Max (SRM)', 'SmartProtect Junior (SPJ)',
+        'SmartProtect Wealth Plus', 'Smart Wealth Global / Prestige Wealth Global', 'GREAT Wealth Enhancer (GWE)'],
+      ask: c => /:|\?| vs /.test(c) ? c : `${c}: key facts (who can buy, entry age, what it covers, main benefits)`}
+  };
+  const catQ = (id, c) => CATS[id] && CATS[id].ask ? CATS[id].ask(c) : c;
+
   /* ---------- storage: the pack (about 2 MB) lives in IndexedDB ---------- */
   const DB = (() => {
     let dbp = null;
@@ -131,7 +159,7 @@
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
   /* iPhone feel: a deeper page pushes in from the right, going back slides it away, same-level pages fade (View Transitions; instant without them) */
   let lastHash = location.hash || '#/';
-  const depth = h => h.startsWith('#/g/') ? 2 : (h === '#/' || h === '' || h === '#') ? 0 : 1;
+  const depth = h => h.startsWith('#/g/') ? 3 : h.startsWith('#/c/') ? 1 : (h === '#/' || h === '' || h === '#') ? 0 : 2;
   addEventListener('hashchange', () => {
     const from = lastHash, to = location.hash || '#/'; lastHash = to;
     const a = depth(from), b = depth(to), kind = from === to ? '' : b > a ? 'push' : b < a ? 'back' : 'fade';
@@ -166,6 +194,7 @@
     else if (h === '#/ask') { history.replaceState(null, '', '#/'); app.innerHTML = homeView(); } // chat is gone after a refresh: start fresh
     else if (h === '#/all') app.innerHTML = allView();
     else if (h === '#/clinics') app.innerHTML = clinicsView();
+    else if (h.startsWith('#/c/') && CATS[h.slice(4)]) app.innerHTML = catView(h.slice(4));
     else app.innerHTML = homeView();
     wireBar(app); wire(app);
     for (const k of ['q', 'fq']) { const el = $('#' + k); if (el && keep[k]) el.value = keep[k]; }
@@ -181,22 +210,40 @@
     else if (!PACK) status = packState && packState !== 'ok'
       ? `<div class="notice">${esc(PACK_MSG[packState] || PACK_MSG.offline)}</div><button class="btn block" data-retry style="margin-bottom:12px">Try again</button>`
       : `<div class="loading"><div class="spin"></div>Downloading the ePartner guides (about 2 MB)…</div>`;
-    return bar('No Need Ask IO', 'REDEFINE · ePartner helper') + `<main class="wrap">
+    return bar('No Need Ask IO', 'REDEFINE · ask before you ask') + `<main class="wrap">
       <section class="ask">
-        <h1>What do you need in ePartner?</h1>
-        <p>Ask in English, 中文 or BM. You get the steps and a picture of where to tap.</p>
-        <label for="q" class="muted" style="color:#CFC8B8;display:block;margin-bottom:6px">Your question</label>
-        <textarea id="q" placeholder="e.g. How to check my commission?  /  怎样下载电子保单？  /  Macam mana nak hantar ICM?" maxlength="500"></textarea>
+        <h1>What do you need?</h1>
+        <p>Pick a category below, or just ask. English, 中文 or BM.</p>
+        <label for="q" class="muted" style="color:#CFC8B8;display:block;margin-bottom:6px">Ask anything</label>
+        <textarea id="q" placeholder="e.g. How to check my commission?  /  客户想退保  /  SHP entry age?" maxlength="500"></textarea>
         ${attachBar('home')}
         <div class="row"><button class="btn primary block" data-ask>${draft.length ? 'Ask AI about this' : 'Show me how'}</button></div>
-        <div class="chips"><button class="chip hot" data-clinics>${ICON.pin} Nearest panel clinic</button>${pop.slice(0, 8).map(x => `<button class="chip" data-g="${x.id}">${esc(x.title.split(' (')[0].split(' / ')[0])}</button>`).join('')}</div>
       </section>
       ${status}
-      ${pop.length ? `<h2 class="sec">The 17 questions agents ask most</h2>${pop.map((x, i) => item(x, i + 1)).join('')}
-        <button class="btn block" data-all style="margin-top:4px">See all ${g.length} guides</button>` : ''}
+      <div class="cats">${Object.keys(CATS).map(id => { const c = CATS[id]; return `<button class="cat cat-${id}" data-cat="${id}"><span class="ci">${CAT_ICON[id]}</span><b>${esc(c.title)}</b><span class="zh">${esc(c.zh)}</span><span class="cd">${esc(c.desc)}</span></button>`; }).join('')}</div>
       <img class="footlogo" src="img/logo.png" alt="REDEFINE" width="96" height="56">
       <p class="foot">Guides from ePartner, checked ${PACK ? esc(fmtDate(PACK.built)) : '9 Nov 2026'}. ePartner changes, so if a screen looks different, tell Kah Jian.<br>
       ${session() ? `<button data-menu2>Settings</button>` : ''}</p>
+    </main>`;
+  }
+  /* one category: its own question box (the AI reads that part of the library first), tap-to-ask questions, its guides */
+  function catView(id) {
+    const c = CATS[id], g = PACK ? PACK.guides : [];
+    const guides = (c.guides || []).map(x => g.find(y => y.id === x)).filter(Boolean);
+    return bar(c.title, c.sub, true) + `<main class="wrap">
+      <section class="ask" data-askcat="${id}">
+        <div class="cathead"><span class="ci">${CAT_ICON[id]}</span><div><h1>${esc(c.title)}</h1><p>${esc(c.zh)} · ${esc(c.desc)}</p></div></div>
+        <label for="q" class="muted" style="color:#CFC8B8;display:block;margin-bottom:6px">Your question</label>
+        <textarea id="q" placeholder="${esc(c.ph)}" maxlength="500"></textarea>
+        ${attachBar('home')}
+        <div class="row"><button class="btn primary block" data-ask>${id === 'epartner' && !draft.length ? 'Show me how' : 'Ask'}</button></div>
+      </section>
+      ${!session() ? `<div class="card signin"><h2>Sign in first</h2><p style="margin-bottom:12px">Sign in with your REDEFINE login to use the guides and the AI.</p><button class="btn primary block" data-signin>Sign in</button></div>` : ''}
+      ${c.clinic ? `<button class="bigaction" data-clinics>${ICON.pin}<span><b>Find nearest panel clinic</b><small>For the client's medical check-up: GPS or postcode, filtered by the test needed</small></span>${ICON.chev}</button>` : ''}
+      ${c.chips.length ? `<h2 class="sec">Tap a question</h2><div class="qchips">${c.chips.map(q => `<button class="qchip" data-cq="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}
+      ${guides.length ? `<h2 class="sec">${id === 'epartner' ? `The ${guides.length} questions agents ask most` : 'Step-by-step guides'}</h2>${guides.map((x, i) => item(x, i + 1)).join('')}` : ''}
+      ${id === 'epartner' && g.length ? `<button class="btn block" data-all style="margin-top:4px">See all ${g.length} guides</button>` : ''}
+      <p class="src" style="margin-top:14px">Answers come from GE's own documents (${esc(c.src)} first), with the document name and date. Always confirm with the latest PDF on ePartner.</p>
     </main>`;
   }
   const fmtDate = iso => { try { return new Date(iso).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}); } catch (e) { return ''; } };
@@ -250,16 +297,17 @@
       $('[data-ok]', el).onclick = () => { closeSheet(); then(M.stripPersonal(q)); };
     });
   }
-  function ask(q) {
-    q = String(q || '').trim();
+  function ask(q, cat) {
+    q = String(q || '').trim(); cat = CATS[cat] ? cat : '';
     if (q.length < 3 && draft.length) q = 'What does this show, and what should I do next?';
     if (q.length < 3) { toast('Type your question first'); return; }
     // "nearest panel clinic" / "klinik panel terdekat" / "最近的panel诊所" -> the clinic finder
     if (!draft.length && /(panel|klinik|clinic|诊所|医务所|medical check|check.?up|体检)/i.test(q) && /(near|nearest|dekat|terdekat|berhampiran|最近|附近|靠近|around)/i.test(q)) { go('#/clinics'); return; }
     cleanFirst(q, '#q', q => {
-      current = {q, turns: [], att: draft}; draft = [];
-      // with photos or a PDF the AI has to read them, so skip the instant guides
-      if (!PACK || current.att.length) { startAI(); return; }
+      current = {q, turns: [], att: draft, cat}; draft = [];
+      // with photos or a PDF the AI has to read them, so skip the instant guides;
+      // Underwriting / Customer service / Product questions go to the AI, which reads that part of the library first
+      if (!PACK || current.att.length || (cat && cat !== 'epartner')) { startAI(); return; }
       const b = M.best(q, PACK.guides, PACK.syn);
       current.match = b;
       if (b.confident) { current.matched = b.top.guide.id; go('#/g/' + b.top.guide.id); return; }
@@ -296,7 +344,7 @@
     if (location.hash !== '#/ask') go('#/ask'); else render();
     // earlier questions that failed still count as context ("how about SRM?" needs the question before it)
     const history = cur.turns.slice(0, i).slice(-4).map(x => ({q: x.q, a: (turnSummary(x) || '(no answer was shown)').slice(0, 1500)}));
-    const body = Object.assign({op: 'ioask', question: t.q}, history.length ? {history} : {}, attPayload(cur.att || []), t.stage ? {stage: t.stage} : {});
+    const body = Object.assign({op: 'ioask', question: t.q}, history.length ? {history} : {}, attPayload(cur.att || []), t.stage ? {stage: t.stage} : {}, cur.cat ? {cat: cur.cat} : {});
     t.att = (cur.att || []).length;
     try {
       let r;
@@ -349,7 +397,8 @@
     const box = busy || last.err === 'unauthorized' ? '' : turns.length >= MAX_TURNS
       ? `<div class="notice">This chat is getting long. Start a new question so the AI stays accurate.</div><button class="btn primary block" data-new style="margin-bottom:12px">New question</button>`
       : composer();
-    return bar('No Need Ask IO', turns.length > 1 ? `Chat · ${turns.length} questions` : 'Answer', true) + `<main class="wrap">${html}${box}${sugg}${busy ? '' : helpBox()}</main>`;
+    const catName = current.cat && CATS[current.cat] ? CATS[current.cat].title : 'No Need Ask IO';
+    return bar(catName, turns.length > 1 ? `Chat · ${turns.length} questions` : 'Answer', true) + `<main class="wrap">${html}${box}${sugg}${busy ? '' : helpBox()}</main>`;
   }
   const composer = () => `<div class="follow"><label for="fq">Ask a follow-up</label>
     <textarea id="fq" maxlength="500" placeholder="e.g. How about for SRM?  /  那个表格在哪里？  /  Kalau client bawah 16 tahun?"></textarea>
@@ -595,9 +644,11 @@
       const [where, id] = b.dataset.rm.split(':'), list = attList(where), k = list.findIndex(x => String(x.id) === id);
       if (k >= 0) list.splice(k, 1); render();
     });
-    const askBtn = $('[data-ask]', root), q = $('#q', root);
-    if (askBtn) askBtn.onclick = () => ask(q.value);
-    if (q) q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q.value); } };
+    const askBtn = $('[data-ask]', root), q = $('#q', root), askSec = $('[data-askcat]', root), askCat = askSec ? askSec.dataset.askcat : '';
+    if (askBtn) askBtn.onclick = () => ask(q.value, askCat);
+    if (q) q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q.value, askCat); } };
+    $$('[data-cat]', root).forEach(b => b.onclick = () => go('#/c/' + b.dataset.cat));
+    $$('[data-cq]', root).forEach(b => b.onclick = () => ask(catQ(askCat, b.dataset.cq), askCat));
     $$('[data-ai]', root).forEach(b => b.onclick = () => { if (b.dataset.ai === '') startAI(); else askAI(+b.dataset.ai); });
     $$('[data-clarify]', root).forEach(b => b.onclick = () => {
       const [i, k] = b.dataset.clarify.split(':').map(Number), t = current.turns[i], a = t && t.ai; if (!a || t.busy) return;
@@ -607,7 +658,7 @@
     });
     $$('[data-stage]', root).forEach(b => b.onclick = () => { const [i, s] = b.dataset.stage.split(':'); const t = current.turns[+i]; if (!t || t.busy) return; t.stage = s; askAI(+i); });
     $$('[data-followup]', root).forEach(b => b.onclick = () => go('#/'));
-    $$('[data-new]', root).forEach(b => b.onclick = () => { current = {q: '', turns: []}; go('#/'); setTimeout(() => { const t = $('#q'); if (t) t.focus(); }, 50); });
+    $$('[data-new]', root).forEach(b => b.onclick = () => { const back = current.cat ? '#/c/' + current.cat : '#/'; current = {q: '', turns: []}; go(back); setTimeout(() => { const t = $('#q'); if (t) t.focus(); }, 50); });
     const fq = $('#fq', root), send = $('[data-send]', root);
     if (fq && send) {
       const from = root.querySelector('[data-from]'), fire = () => followUp(fq.value, from ? from.dataset.from : null);

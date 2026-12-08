@@ -128,7 +128,7 @@
   ok  "GESICA facebook chatbot what can it do" finds /GESICA/
 
 11. Customer Service questions in agents' own words (EN / 中文 / BM) find the right CS manual topic
-  ok  54/55 CS questions find the right topic in the top 3 (need 90%+)
+  ok  55/55 CS questions find the right topic in the top 3 (need 90%+)
   ok  every CS transaction index entry names its GE documents and dates
 
 12. The AI reads more, from more documents
@@ -168,7 +168,22 @@
   ok  every AI prompt says: ask one question first if the answer depends on a missing detail
   ok  questions about neither (e.g. commission) get no stage rule
   ok  a short follow-up keeps the stage of the question before it
+
+16. Categories: each one reads its own part of the library first
+  ok  [uw] "how long are medical reports valid?"
+  ok  [uw] "what is the BMI limit?"
+  ok  [cs] "client wants to change nominee, what documents?"
+  ok  [cs] "how to surrender"
+  ok  [product] "which medical card for a low budget client?"
+  ok  [epartner] "where to see my commission"
+  ok  no category: same as before (no category rule)
+  ok  an unknown category is ignored
+  ok  your FAQ answer is found: "how many CPD hours do I need a year?"
+  ok  your FAQ answer is found: "can I still submit non face to face case now?"
+  ok  your FAQ answer is found: "SHP or GMV which one to recommend?"
+  ok  your FAQ answer is found: "does REDEFINE give leads?"
+  ok  the app has the 4 categories, and Find panel clinic sits under Underwriting
   ok  question too long is refused
   ok  short plan code "sig" does not match "signature"
 
-142 passed, 0 failed
+155 passed, 0 failed

@@ -243,3 +243,24 @@ html[data-nav=fade]::view-transition-new(page){animation:.28s var(--ease) both n
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
+/* the 4 categories on the home screen */
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 16px}
+.cat{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 12px 13px;min-height:150px;box-shadow:0 1px 2px rgba(11,12,16,.05),0 6px 16px -10px rgba(11,12,16,.25);transition:transform .15s}
+.cat:active{transform:scale(.97)}
+.cat .ci{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;margin-bottom:6px;color:#fff;background:var(--ink)}
+.cat-uw .ci{background:#1E6F8A}.cat-cs .ci{background:#1E8A6E}.cat-product .ci{background:var(--gold-d)}
+.cat b{font:600 16px/1.2 Fraunces,Georgia,serif;color:var(--text)}
+.cat .zh{font-size:12px;color:var(--gold-d);font-weight:600}
+.cat .cd{font-size:12.5px;line-height:1.35;color:var(--muted)}
+/* one category page */
+.cathead{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.cathead .ci{flex:none;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:#20232B;color:var(--gold)}
+.cathead h1{font:600 21px/1.2 Fraunces,Georgia,serif;margin:0}
+.cathead p{color:#CFC8B8;font-size:13px;margin:2px 0 0}
+.bigaction{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--gold);color:var(--ink);border:0;border-radius:16px;padding:14px;margin:0 0 16px;box-shadow:0 6px 16px -10px rgba(185,133,42,.8)}
+.bigaction svg:first-child{flex:none;width:26px;height:26px}
+.bigaction span{flex:1;display:flex;flex-direction:column}
+.bigaction b{font-size:16px}.bigaction small{font-size:12.5px;opacity:.8;margin-top:2px}
+.qchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.qchip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-size:14px;color:var(--text);text-align:left}
+.qchip:active{background:#FBF8F2;border-color:var(--gold)}

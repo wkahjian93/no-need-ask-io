@@ -233,15 +233,15 @@ console.log('\n14. Product questions read that product\'s Agency Manual / FAQ en
 }
 console.log('\n15. In force -> Customer Service Manual; before in force -> Field Underwriting Guide');
 for (const [q, stage, re] of [
-  ['client want to surrender policy, how long to get money', 'cs', /CS transaction|customer-service-manual|Customer Service Manual/],
+  ['client want to surrender policy, how long to get money', 'cs', /CS transaction|customer-service-manual|Customer Service Manual|Agent FAQ \(customer service\)/],
   ['inforce policy want to add rider', 'cs', /CS transaction: Inclusion of Benefits/],
-  ['客户想退保', 'cs', /CS transaction|Customer Service Manual/],
+  ['客户想退保', 'cs', /CS transaction|Customer Service Manual|Agent FAQ \(customer service\)/],
   ['polisi sedia ada nak tukar penama', 'cs', /CS transaction/],
-  ['client existing policy change payment frequency to yearly', 'cs', /customer-service|CS transaction/],
+  ['client existing policy change payment frequency to yearly', 'cs', /customer-service|CS transaction|Agent FAQ \(customer service\)/],
   ['client wants to buy, has high blood pressure', 'nb', /^Underwriting: Hypertension/],
   ['proposal pending, what medical requirement for sum assured 1 million', 'nb', /Medical & Financi|Underwriting essentials|limit/i],
   ['客户想买保险，BMI 32 可以吗', 'nb', /BMI/],
-  ['nak beli insurans, umur 60, perlu medical check?', 'nb', /Underwriting essentials|Medical & Financi|limit/i],
+  ['nak beli insurans, umur 60, perlu medical check?', 'nb', /Underwriting essentials|Medical & Financi|limit|Agent FAQ \(before sales\)/i],
   ['non medical limit for age 40', 'nb', /Underwriting essentials|limit/i]
 ]) t(`[${stage}] "${q}"`, () => {
   const r = S.call({code: 'test-team-code', op: 'ioask', question: q}), p = S.lastAI().prompt;
@@ -269,6 +269,32 @@ t('questions about neither (e.g. commission) get no stage rule', () => { const r
 t('a short follow-up keeps the stage of the question before it', () => {
   const r = S.call({code: 'test-team-code', op: 'ioask', question: 'how many days?', history: [{q: 'client want to surrender policy', a: 'Policy surrender steps'}]});
   assert.strictEqual(r.stage, 'cs');
+});
+console.log('\n16. Categories: each one reads its own part of the library first');
+for (const [cat, q, stage, re, rule] of [
+  ['uw', 'how long are medical reports valid?', 'nb', /Underwriting|Agent FAQ \(before sales\)|Medical & Financi|limit/i, /13\. STAGE - BEFORE THE POLICY IS IN FORCE/],
+  ['uw', 'what is the BMI limit?', 'nb', /BMI|HEIGHT AND WEIGHT/i, /13\. STAGE - BEFORE/],
+  ['cs', 'client wants to change nominee, what documents?', 'cs', /CS transaction|Agent FAQ \(customer service\)|customer-service-manual|Customer Service Manual/, /13\. STAGE - POLICY ALREADY IN FORCE/],
+  ['cs', 'how to surrender', 'cs', /CS transaction|Agent FAQ \(customer service\)|customer-service/, /13\. STAGE - POLICY ALREADY IN FORCE/],
+  ['product', 'which medical card for a low budget client?', '', /Product:|Agent FAQ \(product\)/, /12\. PRODUCT KNOWLEDGE[\s\S]*15\. CATEGORY - PRODUCT DETAILS/],
+  ['epartner', 'where to see my commission', '', /Study Pack \(|ePartner page|Agent FAQ \(personal\)/, /15\. CATEGORY - ePARTNER HOW-TO/]
+]) t(`[${cat}] "${q}"`, () => {
+  const r = S.call({code: 'test-team-code', op: 'ioask', question: q, cat}), p = S.lastAI().prompt;
+  assert.strictEqual(r.stage, stage); assert.strictEqual(r.cat, cat);
+  assert.ok(r.sources.slice(0, 3).some(s => re.test(s.s + ' ' + s.h)), r.sources.slice(0, 3).map(s => s.s + ' | ' + s.h).join(' / '));
+  assert.ok(rule.test(p), 'rule missing');
+});
+t('no category: same as before (no category rule)', () => { const r = S.call({code: 'test-team-code', op: 'ioask', question: 'how to check commission'}); assert.strictEqual(r.cat, ''); assert.ok(!/15\. CATEGORY/.test(S.lastAI().prompt)); });
+t('an unknown category is ignored', () => assert.strictEqual(S.call({code: 'test-team-code', op: 'ioask', question: 'how to check commission', cat: 'hack'}).cat, ''));
+for (const [q, re] of [
+  ['how many CPD hours do I need a year?', /Agent FAQ \(personal\) D10/],
+  ['can I still submit non face to face case now?', /Agent FAQ \(before sales\) B12/],
+  ['SHP or GMV which one to recommend?', /Agent FAQ \(product\) C3/],
+  ['does REDEFINE give leads?', /Agent FAQ \(personal\) D11/]
+]) t(`your FAQ answer is found: "${q}"`, () => { const r = S.call({code: 'test-team-code', op: 'ioask', question: q}); assert.ok(r.sources.slice(0, 5).some(s => re.test(s.h)), r.sources.slice(0, 5).map(s => s.h).join(' / ')); });
+t('the app has the 4 categories, and Find panel clinic sits under Underwriting', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'docs', 'app.js'), 'utf8');
+  assert.ok(/epartner: \{title: 'What do you need in ePartner'/.test(app) && /uw: \{title: 'Underwriting guide'[\s\S]*?clinic: true/.test(app) && /cs: \{title: 'Customer service'/.test(app) && /product: \{title: 'Product details'/.test(app));
 });
 t('question too long is refused', () => assert.strictEqual(S.call({code: 'test-team-code', op: 'ioask', question: 'x'.repeat(700)}).error, 'invalid_request'));
 t('short plan code "sig" does not match "signature"', () => assert.ok(!M.terms('change of signature', SYN).includes('smartinvest')));

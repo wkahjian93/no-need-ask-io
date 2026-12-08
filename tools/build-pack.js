@@ -93,6 +93,15 @@ for (const dir of fs.readdirSync(path.join(P, 'source')).filter(d => /^docs-/.te
 for (const t of UW.topics) chunks.push({s: 'Study Pack: Underwriting index (Field Underwriting Guide, Oct 2026)', h: t.h.slice(0, 200), x: t.x});
 // Product index: one entry per GE product / rider (Agency Manual + FAQ). A question naming a product reads its entry first.
 for (const t of PROD.topics) chunks.push({s: 'Study Pack: Product index (Agency Manuals & FAQs)', h: t.h.slice(0, 300), x: t.x});
+// REDEFINE Agent FAQ (private/source/faq/agent-faq.md): curated answers from GE documents + Kah Jian's own answers,
+// one entry per question, filed by category ("Agent FAQ (customer service) A1: ...") so each app category reads its own first.
+{
+  const faqF = path.join(P, 'source', 'faq', 'agent-faq.md');
+  if (fs.existsSync(faqF)) for (const sec of fs.readFileSync(faqF, 'utf8').split(/\n(?=## )/).slice(1)) {
+    const m = /^## (\w+) \| ([^|]+) \| (.+)\n([\s\S]*)$/.exec(sec.trim()); if (!m) continue;
+    chunks.push({s: 'Study Pack: REDEFINE Agent FAQ (Dec 2026)', h: `Agent FAQ (${m[2].trim()}) ${m[1]}: ${m[3].trim()}`.slice(0, 200), x: `Q: ${m[3].trim()}\nA: ${m[4].trim()}`});
+  }
+}
 // CS transaction index: one entry per Customer Service transaction (what agents call it in EN/中文/BM, which GE guide
 // + FAQ, key rules, FAQ questions). Curated like the Study Pack, so it is labelled as part of it (the server ranks those first).
 for (const t of require('./cs-topics.js').topics().topics) chunks.push({s: 'Study Pack: CS transaction index (from GE CS guides, Sep 2025 – Jan 2026)', h: t.h.slice(0, 200), x: t.x});

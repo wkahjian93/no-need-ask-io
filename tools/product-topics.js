@@ -17,7 +17,7 @@ const PRODUCTS = [
   {n: 'GREAT Wealth Enhancer', k: 'basic plan', a: 'gwe, great wealth enhancer, wealth enhancer, 0549', f: [/GREAT Wealth Enhancer/]},
   {n: 'Smart Health Protector (3.0 mil)', k: 'Investment-linked medical rider (medical card)', a: 'shp, shp2, smart health protector, medical card, 医药卡, 精明医疗保健, kad perubatan', f: [/^Agency Manual - Smart Health Protector_3\.0mil/, /^FAQ_Smart Health Protector_3mil/]},
   {n: 'Smart Health Protector with Wellness Reward', k: 'Investment-linked medical rider (medical card) with wellness reward', a: 'shp wellness, wellness reward, smart health protector wellness reward, 医药卡', f: [/Smart Health Protector with Wellness Reward/, /Smart Health Protector_Wellness Reward/]},
-  {n: 'GREAT MediValue (3.0 mil)', k: 'standalone medical plan (medical card)', a: 'gmv, great medivalue, medivalue, u904, u906, u908, u910, u912, medical card, 医药卡', f: [/GREAT MediValue/]},
+  {n: 'GREAT MediValue (3.0 mil)', k: 'Investment-linked medical rider (medical card), attachable to SPY-100, SPY-80 and SmartProtect Junior', a: 'gmv, great medivalue, medivalue, u904, u906, u908, u910, u912, medical card, 医药卡', f: [/GREAT MediValue/]},
   {n: 'Smart Baby Shield Plus', k: 'plan for babies / pregnancy', a: 'sbs, sbs+, sbsp, smart baby shield plus, baby shield, baby plan, 婴儿, 孕妇, 怀孕保险', f: [/Smart Baby Shield Plus/]},
   {n: 'Smart Multi Critical Care', k: 'critical illness rider (multiple claims)', a: 'smcc, smart multi critical care, multi critical care, u189, u822, multiple ci, 多重危疾', f: [/Smart Multi Critical Care/]},
   {n: 'Smart Critical Relief', k: 'critical illness rider', a: 'scr, smart critical relief, u190, u837', f: [/Smart Critical Relief/]},
