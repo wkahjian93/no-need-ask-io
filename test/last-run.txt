@@ -186,4 +186,20 @@
   ok  question too long is refused
   ok  short plan code "sig" does not match "signature"
 
-155 passed, 0 failed
+17. Underwriting / Customer service: Claude reads the whole knowledge base (cached), other categories never
+  ok  no Claude key yet: Underwriting still answers from the library (no Claude call)
+  ok  only the owner can upload a knowledge base, and only a real one
+claude usage {"cache_read_input_tokens":0}
+  ok  Underwriting question: Claude gets the whole knowledge base as a cached system block
+claude usage {"cache_read_input_tokens":0}
+  ok  follow-ups and photos go to Claude as chat turns and image blocks
+  ok  ePartner: no knowledge base, no Claude call
+  ok  Product: no knowledge base, no Claude call
+  ok  no category (Ask anything): no knowledge base, no Claude call
+  ok  Underwriting switched to "already in force": no knowledge base, no Claude call
+  ok  Customer service before its knowledge base is uploaded: no knowledge base, no Claude call
+  ok  not signed in: refused before anything is read or sent
+claude usage {"cache_read_input_tokens":0}
+  ok  Customer service question: Claude gets the customer service knowledge base
+
+166 passed, 0 failed

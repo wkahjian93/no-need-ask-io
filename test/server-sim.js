@@ -12,7 +12,14 @@ const iter = list => { let i = 0; return {hasNext: () => i < list.length, next: 
 const folderObj = {getId: () => 'f', getFilesByName: n => iter(n in files ? [file(n)] : []), createFile: (n, t) => { files[n] = t; return file(n); }, searchFiles: () => iter(Object.keys(files).map(file))};
 const slug = q => q.toLowerCase().replace(/[^a-z0-9一-鿿]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 let aiCalls = 0, lastAI = null;
+let lastClaude = null;
+const fakeClaude = (url, opt) => { // Claude Messages API: records the request, replies with a fixed answer
+  const body = JSON.parse(opt.payload); lastClaude = {headers: opt.headers, body}; aiCalls++;
+  const text = JSON.stringify({kind: 'info', question: '', options: [], title: 'Simulated', answer: 'Simulated Claude answer.', steps: [{t: 'Prepare ME', path: []}], notes: ['Final decision is by underwriting'], refs: ['FUG p.13'], confidence: 'high'});
+  return {getResponseCode: () => 200, getContentText: () => JSON.stringify({stop_reason: 'end_turn', content: [{type: 'text', text}], usage: {cache_read_input_tokens: 0}})};
+};
 const fakeOpenAI = (url, opt) => {
+  if (/anthropic.com/.test(url)) return fakeClaude(url, opt);
   const body = JSON.parse(opt.payload), prompt = body.input[0].content[0].text;
   lastAI = {images: body.input[0].content.filter(c => c.type === 'input_image').length, prompt};
   const q = (prompt.match(/AGENT QUESTION: ([\s\S]*)$/) || [])[1] || '';
@@ -45,7 +52,7 @@ function preload() {
     if (!r.ok) throw new Error('preload failed ' + f + ' ' + JSON.stringify(r));
   }
 }
-module.exports = {call, files, props, preload, aiCalls: () => aiCalls, lastAI: () => lastAI, slug};
+module.exports = {call, files, props, preload, aiCalls: () => aiCalls, lastAI: () => lastAI, lastClaude: () => lastClaude, slug};
 
 if (require.main === module) {
   if (process.argv.includes('--preload')) { preload(); console.log('preloaded team server files:', Object.keys(files).join(', ')); }

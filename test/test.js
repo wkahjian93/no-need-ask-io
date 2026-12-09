@@ -299,5 +299,59 @@ t('the app has the 4 categories, and Find panel clinic sits under Underwriting',
 t('question too long is refused', () => assert.strictEqual(S.call({code: 'test-team-code', op: 'ioask', question: 'x'.repeat(700)}).error, 'invalid_request'));
 t('short plan code "sig" does not match "signature"', () => assert.ok(!M.terms('change of signature', SYN).includes('smartinvest')));
 
+console.log('\n17. Underwriting / Customer service: Claude reads the whole knowledge base (cached), other categories never');
+{
+  const KBUW = fs.readFileSync(path.join(__dirname, '..', 'private', 'source', 'uw', 'underwriting-knowledge-base.md'), 'utf8');
+  const before = S.aiCalls();
+  t('no Claude key yet: Underwriting still answers from the library (no Claude call)', () => {
+    S.call({code: 'test-owner-code', op: 'ioput', name: 'kbuw', text: KBUW});
+    const r = S.call({code: 'test-team-code', op: 'ioask', question: 'what is the BMI limit?', cat: 'uw'});
+    assert.ok(!r.kb && !S.lastClaude());
+  });
+  S.props.ANTHROPIC_API_KEY = 'sim';
+  t('only the owner can upload a knowledge base, and only a real one', () => {
+    assert.strictEqual(S.call({code: 'test-team-code', op: 'ioput', name: 'kbuw', text: KBUW}).error, 'not_allowed');
+    assert.strictEqual(S.call({code: 'test-owner-code', op: 'ioput', name: 'kbuw', text: '# Something else\n' + 'x'.repeat(6000)}).error, 'invalid_request');
+    assert.strictEqual(S.call({code: 'test-owner-code', op: 'ioput', name: 'kbcs', text: KBUW}).error, 'invalid_request');
+    assert.ok(S.call({code: 'test-owner-code', op: 'ioput', name: 'kbuw', text: KBUW}).ok);
+  });
+  t('Underwriting question: Claude gets the whole knowledge base as a cached system block', () => {
+    const r = S.call({code: 'test-team-code', op: 'ioask', question: 'client BMI 35, need medical?', cat: 'uw'}), c = S.lastClaude().body, h = S.lastClaude().headers;
+    assert.ok(r.kb); assert.strictEqual(r.stage, 'nb');
+    assert.strictEqual(c.model, 'claude-opus-5-5');
+    assert.strictEqual(c.system[0].text, KBUW);
+    assert.deepStrictEqual(c.system[0].cache_control, {type: 'ephemeral', ttl: '1h'});
+    assert.ok(/Part 0/.test(c.system[1].text) && /page number/.test(c.system[1].text) && /not_covered/.test(c.system[1].text));
+    assert.ok(!c.system[1].cache_control, 'only the knowledge base block is cached');
+    assert.strictEqual(h['anthropic-version'], '2026-10-21'); assert.strictEqual(c.output_config.format.type, 'json_schema');
+    assert.ok(/AGENT QUESTION: client BMI 35/.test(c.messages[c.messages.length - 1].content.slice(-1)[0].text));
+    const a = JSON.parse(r.text);
+    assert.deepStrictEqual(a.sources, [1]); assert.strictEqual(a.stage, 'before_in_force'); assert.strictEqual(r.sources[0].h, 'FUG p.13');
+  });
+  t('follow-ups and photos go to Claude as chat turns and image blocks', () => {
+    S.call({code: 'test-team-code', op: 'ioask', question: 'and if BMI 40?', cat: 'uw', history: [{q: 'client BMI 35, need medical?', a: 'Yes, ME from 33.'}], images: [IMG]});
+    const m = S.lastClaude().body.messages;
+    assert.deepStrictEqual(m.slice(0, 2).map(x => x.role), ['user', 'assistant']);
+    assert.strictEqual(m[2].content[0].type, 'image');
+  });
+  for (const [label, q] of [['ePartner', {cat: 'epartner'}], ['Product', {cat: 'product'}], ['no category (Ask anything)', {}], ['Underwriting switched to "already in force"', {cat: 'uw', stage: 'cs'}], ['Customer service before its knowledge base is uploaded', {cat: 'cs'}]])
+    t(`${label}: no knowledge base, no Claude call`, () => {
+      const n = S.aiCalls(), cl = S.lastClaude(), r = S.call(Object.assign({code: 'test-team-code', op: 'ioask', question: 'how long are medical reports valid?'}, q));
+      assert.ok(!r.kb); assert.strictEqual(S.lastClaude(), cl); assert.strictEqual(S.aiCalls(), n + 1);
+    });
+  t('not signed in: refused before anything is read or sent', () => {
+    const n = S.aiCalls(), r = S.call({code: 'wrong-code', op: 'ioask', question: 'BMI limit?', cat: 'uw'});
+    assert.strictEqual(r.error, 'unauthorized'); assert.strictEqual(S.aiCalls(), n);
+  });
+  const KBCS = path.join(__dirname, '..', 'private', 'build', 'customer-service-knowledge-base.md');
+  if (fs.existsSync(KBCS)) t('Customer service question: Claude gets the customer service knowledge base', () => {
+    const text = fs.readFileSync(KBCS, 'utf8');
+    assert.ok(S.call({code: 'test-owner-code', op: 'ioput', name: 'kbcs', text}).ok);
+    const r = S.call({code: 'test-team-code', op: 'ioask', question: 'client wants to surrender', cat: 'cs'});
+    assert.ok(r.kb); assert.strictEqual(S.lastClaude().body.system[0].text, text); assert.strictEqual(JSON.parse(r.text).stage, 'in_force');
+  });
+  delete S.props.ANTHROPIC_API_KEY;
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

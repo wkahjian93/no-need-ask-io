@@ -37,6 +37,11 @@
   node tools/build-pack.js
   ```
   Then in the app: **⋯ → Owner: upload guides and library**, pick every file in `private/build/` that starts with `nnaio_`, and enter your owner code.
+- **Underwriting and Customer service knowledge bases (answered by Claude):** questions asked from the **Underwriting guide** category (before in force) or the **Customer service** category (policy in force) are answered by Claude with that category's whole knowledge base loaded, and it must follow the file's "Part 0" rules: answer from the file only, quote the page or document, and say so when the file does not cover something. Other categories never load these files.
+  - One-time setup: in the Apps Script project, **Project Settings → Script properties**, add `ANTHROPIC_API_KEY` with your Claude Console API key (paste it only there, never in chat). Optional: `CLAUDE_MODEL` (default `claude-opus-5-5`).
+  - Upload: **⋯ → Owner: upload guides and library**, pick `underwriting-knowledge-base.md` and/or `private/build/customer-service-knowledge-base.md` (rebuild the latter with `node tools/build-cs-kb.js`).
+  - Until both the key and the file are in place, those questions keep using the normal library search, so nothing breaks.
+  - Cost: the knowledge base is cached for 1 hour. The first question in an hour pays to load it (Underwriting about RM1.70); each further question in that hour costs roughly RM0.15–0.30. Same daily limit as other AI questions.
 - **New screenshots:** save them as PNG in `private/shots/` (red box #ff1f3d around the spot to tap), then run `node tools/find-boxes.js` and `tools/convert-shots.ps1`, then rebuild.
 - **AI cost:** each AI question is one call on the shared team daily limit (same as Form Filler and What-If). Each follow-up is one more call. Instant guides cost nothing. A chat stops at 8 questions and asks the agent to start fresh. Questions with photos cost more AI tokens (each follow-up resends them) and take 20 to 60 seconds.
 - **What is private:** everything in `private/` (GE internal PDF text, screenshots, guides). It reaches phones only after team-code sign-in, and the PDF library never leaves the team server. The public app code contains no GE content.

@@ -733,11 +733,13 @@
     inp.onchange = async () => {
       const files = [...inp.files], items = [];
       for (const f of files) {
+        if (/underwriting-knowledge-base.*\.md$/i.test(f.name)) { items.push({name: 'kbuw', file: f}); continue; } // Claude reads it for Underwriting questions
+        if (/customer-service-knowledge-base.*\.md$/i.test(f.name)) { items.push({name: 'kbcs', file: f}); continue; } // ...and this one for Customer service
         const m = f.name.match(/nnaio_(pack|lib_(\d))\.json$/);
         if (!m) continue;
         items.push({name: m[2] ? 'lib' + m[2] : 'pack', file: f});
       }
-      if (!items.length) return toast('Pick nnaio_pack.json and the nnaio_lib_ files');
+      if (!items.length) return toast('Pick nnaio_pack.json, the nnaio_lib_ files or a knowledge-base .md file');
       items.sort((a, b) => a.name.localeCompare(b.name));
       sheet(`<h3>Replace the team's guides?</h3><p>This replaces what every agent downloads and what the AI searches:</p>
         <div class="cmp">${items.map(i => `${esc(i.file.name)} (${Math.round(i.file.size / 1024)} KB)`).join('<br>')}</div>
