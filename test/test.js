@@ -303,10 +303,21 @@ console.log('\n17. Underwriting / Customer service: Claude reads the whole knowl
 {
   const KBUW = fs.readFileSync(path.join(__dirname, '..', 'private', 'source', 'uw', 'underwriting-knowledge-base.md'), 'utf8');
   const before = S.aiCalls();
-  t('no Claude key yet: Underwriting still answers from the library (no Claude call)', () => {
+  t('only the OpenAI key: Underwriting reads the whole knowledge base through OpenAI (no Claude call)', () => {
     S.call({code: 'test-owner-code', op: 'ioput', name: 'kbuw', text: KBUW});
-    const r = S.call({code: 'test-team-code', op: 'ioask', question: 'what is the BMI limit?', cat: 'uw'});
-    assert.ok(!r.kb && !S.lastClaude());
+    const r = S.call({code: 'test-team-code', op: 'ioask', question: 'what is the BMI limit?', cat: 'uw', history: [{q: 'medical needed at 45?', a: 'Up to RM1,000,000 no ME.'}], images: [IMG]}), b = S.lastKbAI();
+    assert.ok(r.kb && !S.lastClaude());
+    assert.ok(b.instructions.startsWith(KBUW), 'knowledge base first, so OpenAI caches it');
+    assert.ok(/Part 0/.test(b.instructions.slice(KBUW.length)) && /not_covered/.test(b.instructions.slice(KBUW.length)));
+    assert.strictEqual(b.text.format.type, 'json_schema'); assert.strictEqual(b.text.format.strict, true);
+    assert.deepStrictEqual(b.input.map(x => x.role), ['user', 'assistant', 'user']);
+    assert.ok(/AGENT QUESTION: what is the BMI limit\?/.test(b.input[2].content[0].text) && b.input[2].content[1].type === 'input_image');
+    assert.strictEqual(r.sources[0].h, 'FUG p.35'); assert.strictEqual(JSON.parse(r.text).stage, 'before_in_force');
+  });
+  t('OpenAI knowledge-base path is not used for other categories', () => {
+    const before = S.lastKbAI();
+    for (const q of [{cat: 'epartner'}, {cat: 'product'}, {}]) S.call(Object.assign({code: 'test-team-code', op: 'ioask', question: 'how long are medical reports valid?'}, q));
+    assert.strictEqual(S.lastKbAI(), before);
   });
   S.props.ANTHROPIC_API_KEY = 'sim';
   t('only the owner can upload a knowledge base, and only a real one', () => {

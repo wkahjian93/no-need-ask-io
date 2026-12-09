@@ -187,7 +187,9 @@
   ok  short plan code "sig" does not match "signature"
 
 17. Underwriting / Customer service: Claude reads the whole knowledge base (cached), other categories never
-  ok  no Claude key yet: Underwriting still answers from the library (no Claude call)
+openai kb usage {}
+  ok  only the OpenAI key: Underwriting reads the whole knowledge base through OpenAI (no Claude call)
+  ok  OpenAI knowledge-base path is not used for other categories
   ok  only the owner can upload a knowledge base, and only a real one
 claude usage {"cache_read_input_tokens":0}
   ok  Underwriting question: Claude gets the whole knowledge base as a cached system block
@@ -202,4 +204,4 @@ claude usage {"cache_read_input_tokens":0}
 claude usage {"cache_read_input_tokens":0}
   ok  Customer service question: Claude gets the customer service knowledge base
 
-166 passed, 0 failed
+167 passed, 0 failed
