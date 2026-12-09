@@ -12,7 +12,7 @@ const iter = list => { let i = 0; return {hasNext: () => i < list.length, next: 
 const folderObj = {getId: () => 'f', getFilesByName: n => iter(n in files ? [file(n)] : []), createFile: (n, t) => { files[n] = t; return file(n); }, searchFiles: () => iter(Object.keys(files).map(file))};
 const slug = q => q.toLowerCase().replace(/[^a-z0-9一-鿿]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 let aiCalls = 0, lastAI = null;
-let lastClaude = null, lastKbAI = null;
+let lastClaude = null, lastKbAI = null, lastPick = null, pickIds = ["5.4"];
 const fakeClaude = (url, opt) => { // Claude Messages API: records the request, replies with a fixed answer
   const body = JSON.parse(opt.payload); lastClaude = {headers: opt.headers, body}; aiCalls++;
   const text = JSON.stringify({kind: 'info', question: '', options: [], title: 'Simulated', answer: 'Simulated Claude answer.', steps: [{t: 'Prepare ME', path: []}], notes: ['Final decision is by underwriting'], refs: ['FUG p.13'], confidence: 'high'});
@@ -20,9 +20,16 @@ const fakeClaude = (url, opt) => { // Claude Messages API: records the request, 
 };
 const fakeOpenAI = (url, opt) => {
   if (/anthropic.com/.test(url)) return fakeClaude(url, opt);
+  if (JSON.parse(opt.payload).text.format.name === 'pick') { // Customer service: the small call that picks topic sections
+    lastPick = JSON.parse(opt.payload);
+    if (pickIds === 'fail') return {getResponseCode: () => 500, getContentText: () => '{}'};
+    return {getResponseCode: () => 200, getContentText: () => JSON.stringify({output: [{type: 'message', content: [{type: 'output_text', text: JSON.stringify({ids: pickIds})}]}]})};
+  }
   if (JSON.parse(opt.payload).instructions) { // OpenAI with a whole knowledge base (Underwriting / Customer service)
     lastKbAI = JSON.parse(opt.payload); aiCalls++;
-    const text = JSON.stringify({kind: 'info', question: '', options: [], title: 'Simulated', answer: 'Simulated OpenAI knowledge-base answer.', steps: [], notes: [], refs: ['FUG p.35'], confidence: 'high'});
+    const cond = /varicose/i.test(JSON.stringify(lastKbAI.input)) ? {name: 'Varicose veins 静脉曲张', page: 'FUG p.56', considerations: ['Location of varicosities'], requirements: ['MAR from attending doctor', 'ME'], best: 'Standard terms for Life/ TPD/ DD with exclusion on H&S', worst: 'Declined'}
+      : {name: '', page: '', considerations: [], requirements: [], best: '', worst: ''};
+    const text = JSON.stringify({kind: 'info', question: '', options: [], title: 'Simulated', answer: 'Simulated OpenAI knowledge-base answer.', steps: [], notes: [], refs: ['FUG p.35'], confidence: 'high', condition: cond});
     return {getResponseCode: () => 200, getContentText: () => JSON.stringify({status: 'completed', output: [{type: 'message', content: [{type: 'output_text', text}]}], usage: {}})};
   }
   const body = JSON.parse(opt.payload), prompt = body.input[0].content[0].text;
@@ -57,7 +64,7 @@ function preload() {
     if (!r.ok) throw new Error('preload failed ' + f + ' ' + JSON.stringify(r));
   }
 }
-module.exports = {call, files, props, preload, aiCalls: () => aiCalls, lastAI: () => lastAI, lastClaude: () => lastClaude, lastKbAI: () => lastKbAI, slug};
+module.exports = {call, files, props, preload, aiCalls: () => aiCalls, lastAI: () => lastAI, lastClaude: () => lastClaude, lastKbAI: () => lastKbAI, lastPick: () => lastPick, setPick: v => { pickIds = v; lastPick = null; }, slug};
 
 if (require.main === module) {
   if (process.argv.includes('--preload')) { preload(); console.log('preloaded team server files:', Object.keys(files).join(', ')); }

@@ -201,7 +201,29 @@ claude usage {"cache_read_input_tokens":0}
   ok  Underwriting switched to "already in force": no knowledge base, no Claude call
   ok  Customer service before its knowledge base is uploaded: no knowledge base, no Claude call
   ok  not signed in: refused before anything is read or sent
+kb pick ai 5.1 chars 29271
 claude usage {"cache_read_input_tokens":0}
-  ok  Customer service question: Claude gets the customer service knowledge base
+  ok  Customer service question: Claude gets Part 0 + only the picked topic
+kb pick ai 2.8,5.4 chars 31409
+openai kb usage {}
+  ok  Customer service (OpenAI): picker sees only the topic list, answer gets Part 0 + picked topics
+kb pick none (Part 0 only) chars 9543
+openai kb usage {}
+  ok  Customer service: picker returns nothing → Part 0 only (it lists what is not covered)
+kb pick keywords 1.1,1.2,1.3 chars 59512
+openai kb usage {}
+kb pick all chars 547348
+openai kb usage {}
+  ok  Customer service: picker fails → keyword match; nothing matches → whole knowledge base
+kb pick ai 1.1,1.2,1.3,1.4 chars 61263
+openai kb usage {}
+  ok  Customer service: unknown or repeated topic ids are ignored, at most 4 topics
+openai kb usage {}
+  ok  Underwriting: no topic picking (whole guide), rules ask for the 4-column condition table
+openai kb usage {}
+  ok  Underwriting non-condition question: empty condition is dropped from the answer
+kb pick ai 5.4 chars 22744
+openai kb usage {}
+  ok  Customer service rules never ask for a condition table
 
-167 passed, 0 failed
+174 passed, 0 failed

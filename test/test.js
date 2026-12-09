@@ -355,13 +355,70 @@ console.log('\n17. Underwriting / Customer service: Claude reads the whole knowl
     assert.strictEqual(r.error, 'unauthorized'); assert.strictEqual(S.aiCalls(), n);
   });
   const KBCS = path.join(__dirname, '..', 'private', 'build', 'customer-service-knowledge-base.md');
-  if (fs.existsSync(KBCS)) t('Customer service question: Claude gets the customer service knowledge base', () => {
-    const text = fs.readFileSync(KBCS, 'utf8');
-    assert.ok(S.call({code: 'test-owner-code', op: 'ioput', name: 'kbcs', text}).ok);
-    const r = S.call({code: 'test-team-code', op: 'ioask', question: 'client wants to surrender', cat: 'cs'});
-    assert.ok(r.kb); assert.strictEqual(S.lastClaude().body.system[0].text, text); assert.strictEqual(JSON.parse(r.text).stage, 'in_force');
+  const csText = fs.existsSync(KBCS) ? fs.readFileSync(KBCS, 'utf8') : null;
+  if (csText) t('Customer service question: Claude gets Part 0 + only the picked topic', () => {
+    assert.ok(S.call({code: 'test-owner-code', op: 'ioput', name: 'kbcs', text: csText}).ok);
+    S.setPick(['5.1']);
+    const r = S.call({code: 'test-team-code', op: 'ioask', question: 'client wants to surrender', cat: 'cs'}), sys = S.lastClaude().body.system[0].text;
+    assert.ok(r.kb); assert.strictEqual(JSON.parse(r.text).stage, 'in_force');
+    assert.ok(/## 5\.1 Policy Surrender/.test(sys) && /Part 0\. How the assistant/.test(sys) && !/## 5\.4 Policy Loan/.test(sys));
   });
   delete S.props.ANTHROPIC_API_KEY;
+  if (csText) {
+    t('Customer service (OpenAI): picker sees only the topic list, answer gets Part 0 + picked topics', () => {
+      S.setPick(['5.4', '2.8']);
+      S.call({code: 'test-team-code', op: 'ioask', question: '保单贷款利息多少？', cat: 'cs', history: [{q: 'client needs cash', a: 'Options: policy loan or surrender.'}]});
+      const p = S.lastPick(), ins = S.lastKbAI().instructions;
+      assert.ok(p && /5\.4 Policy Loan/.test(p.instructions) && p.instructions.length < 30000, 'topic list only');
+      assert.ok(/Latest question: 保单贷款利息多少/.test(p.input) && /Earlier question: client needs cash/.test(p.input));
+      assert.ok(/## 5\.4 Policy Loan/.test(ins) && /## 2\.8 Direct Credit/.test(ins) && !/## 1\.1 Appointment/.test(ins));
+      assert.ok(ins.indexOf('## 2.8') < ins.indexOf('## 5.4'), 'sections stay in guide order');
+      assert.ok(/# 5\. Cash values/.test(ins), 'part heading included');
+      assert.ok(ins.length < csText.length / 4, 'much smaller than the whole knowledge base: ' + ins.length);
+      assert.ok(ins.startsWith(csText.slice(0, 2000)), 'Part 0 first, so it stays cacheable');
+    });
+    t('Customer service: picker returns nothing → Part 0 only (it lists what is not covered)', () => {
+      S.setPick([]);
+      S.call({code: 'test-team-code', op: 'ioask', question: 'how do I claim my car insurance?', cat: 'cs'});
+      const ins = S.lastKbAI().instructions;
+      assert.ok(/Not in this knowledge base/.test(ins) && !/^## 1\.1 /m.test(ins));
+    });
+    t('Customer service: picker fails → keyword match; nothing matches → whole knowledge base', () => {
+      S.setPick('fail');
+      S.call({code: 'test-team-code', op: 'ioask', question: 'how to change nominee?', cat: 'cs'});
+      let ins = S.lastKbAI().instructions;
+      assert.ok(/## 1\.1 Appointment \/ Change of Nominee/.test(ins) && !/## 5\.4 Policy Loan/.test(ins));
+      S.call({code: 'test-team-code', op: 'ioask', question: '提名人怎么改？', cat: 'cs'});
+      ins = S.lastKbAI().instructions;
+      assert.ok(ins.startsWith(csText) || ins.indexOf(csText) === 0, 'whole knowledge base as before');
+      S.setPick(['5.4']);
+    });
+    t('Customer service: unknown or repeated topic ids are ignored, at most 4 topics', () => {
+      S.setPick(['9.9', '1.1', '1.1', '1.2', '1.3', '1.4', '1.5']);
+      S.call({code: 'test-team-code', op: 'ioask', question: 'nominee and address change', cat: 'cs'});
+      const ins = S.lastKbAI().instructions;
+      assert.strictEqual((ins.match(/^## \d+\.\d+ /gm) || []).length, 4);
+      S.setPick(['5.4']);
+    });
+  }
+  t('Underwriting: no topic picking (whole guide), rules ask for the 4-column condition table', () => {
+    S.setPick(['5.4']);
+    const r = S.call({code: 'test-team-code', op: 'ioask', question: 'client has varicose veins, can he buy insurance?', cat: 'uw'}), b = S.lastKbAI();
+    assert.strictEqual(S.lastPick(), null, 'no picker call for underwriting');
+    assert.ok(b.instructions.startsWith(KBUW));
+    assert.ok(/UNDERWRITING CONSIDERATIONS/.test(b.instructions) && /UNDERWRITING REQUIREMENTS/.test(b.instructions) && /Best case/.test(b.instructions) && /Worst case/.test(b.instructions));
+    assert.ok(b.text.format.schema.required.includes('condition'));
+    const a = JSON.parse(r.text);
+    assert.strictEqual(a.condition.name, 'Varicose veins 静脉曲张'); assert.strictEqual(a.condition.worst, 'Declined');
+  });
+  t('Underwriting non-condition question: empty condition is dropped from the answer', () => {
+    const a = JSON.parse(S.call({code: 'test-team-code', op: 'ioask', question: 'how long are medical reports valid?', cat: 'uw'}).text);
+    assert.ok(!('condition' in a));
+  });
+  t('Customer service rules never ask for a condition table', () => {
+    S.call({code: 'test-team-code', op: 'ioask', question: 'policy loan interest', cat: 'cs'});
+    assert.ok(!/UNDERWRITING CONSIDERATIONS/.test(S.lastKbAI().instructions) && /Always leave "condition" empty/.test(S.lastKbAI().instructions));
+  });
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

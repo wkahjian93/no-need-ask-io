@@ -530,6 +530,20 @@
       <div class="clarify">${opts}</div>
       <p class="muted" style="margin:8px 0 12px">${zh ? '或者在下面的追问框打更多细节。' : 'Or type more details in the follow-up box below.'}</p>`;
   }
+  /* medical condition table from the Field Underwriting Guide: the same 4 columns as the guide */
+  function condText(c) {
+    if (!c || !c.name) return '';
+    const l = xs => (xs || []).map(x => '- ' + x).join('\n');
+    return `\n${c.name} (${c.page || 'FUG'})\nUnderwriting considerations:\n${l(c.considerations)}\nUnderwriting requirements:\n${l(c.requirements)}\nBest case: ${c.best}\nWorst case: ${c.worst}\n`;
+  }
+  function condHtml(c) {
+    if (!c || !c.name) return '';
+    const list = xs => (Array.isArray(xs) ? xs : []).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('');
+    return `<div class="cond"><div class="condname">${esc(c.name)}${c.page ? ` <span>${esc(c.page)}</span>` : ''}</div>
+      <h4>Underwriting considerations</h4><ul>${list(c.considerations)}</ul>
+      <h4>Underwriting requirements</h4><ul>${list(c.requirements)}</ul>
+      <h4>Case scenario</h4><p class="best"><b>Best case:</b> ${esc(c.best || '-')}</p><p class="worst"><b>Worst case:</b> ${esc(c.worst || '-')}</p></div>`;
+  }
   function answerHtml(a, i) {
     if (a.kind === 'clarify') return clarifyHtml(a, i);
     const nc = a.kind === 'not_covered';
@@ -545,6 +559,7 @@
     return `<div class="head"><div class="kicker">${ICON.spark} AI answer from the ePartner library</div><h1>${esc(a.title || 'Answer')}</h1><p class="sub">${conf}</p></div>
       ${stageBar}
       <div class="answer ${nc ? 'nc' : ''}">${esc(a.answer || '')}</div>
+      ${condHtml(a.condition)}
       ${steps.map((s, i) => `<article class="step"><div class="top"><span class="num">${i + 1}</span><div class="txt">${esc(s.t || s.text)}${pathHtml(s.path)}</div></div></article>`).join('')}
       ${a.notes && a.notes.length ? `<div class="tips"><h3>Good to know</h3><ul>${a.notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
       ${g ? `<div style="margin-top:6px">${guideView(g.id, {inline: true})}</div><button class="btn block" data-g="${g.id}" style="margin-bottom:12px">Open the full "${esc(g.title)}" guide</button>` : ''}
@@ -675,7 +690,7 @@
     const m2 = $('[data-menu2]', root); if (m2) m2.onclick = menu;
     $$('[data-copy]', root).forEach(b => b.onclick = () => copy(copyText(PACK.guides.find(x => x.id === b.dataset.copy))));
     $$('[data-copyai]', root).forEach(ca => ca.onclick = () => {
-      const a = current.turns[+ca.dataset.copyai].ai; copy(`*${a.title}*\n${a.answer}\n` + (a.steps || []).map((s, i) => `${i + 1}. ${s.t || s.text}`).join('\n') + '\n\n(from No Need Ask IO, AI answer: please double-check)');
+      const a = current.turns[+ca.dataset.copyai].ai; copy(`*${a.title}*\n${a.answer}\n` + condText(a.condition) + (a.steps || []).map((s, i) => `${i + 1}. ${s.t || s.text}`).join('\n') + '\n\n(from No Need Ask IO, AI answer: please double-check)');
     });
   }
   async function copy(t) { try { await navigator.clipboard.writeText(t); toast('Copied. Paste it in WhatsApp.'); } catch (e) { sheet(`<h3>Copy this</h3><textarea style="width:100%;min-height:200px">${esc(t)}</textarea><button class="btn block" data-x>Close</button>`, el => { $('[data-x]', el).onclick = closeSheet; }); } }
