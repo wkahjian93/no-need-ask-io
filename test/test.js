@@ -421,5 +421,33 @@ console.log('\n17. Underwriting / Customer service: Claude reads the whole knowl
   });
 }
 
+console.log('\n18. Speed: knowledge-base questions skip the library; library files are read in parallel by remembered id');
+{
+  t('Underwriting and Customer service questions do not read the library files', () => {
+    const r0 = S.driveReads();
+    S.call({code: 'test-team-code', op: 'ioask', question: 'how long are medical reports valid?', cat: 'uw'});
+    S.call({code: 'test-team-code', op: 'ioask', question: 'policy loan interest', cat: 'cs'});
+    assert.strictEqual(S.driveReads() - r0, 2, 'one read each: its own knowledge base only');
+  });
+  t('a library question reads all library parts in one parallel batch, same answer sources as the plain read', () => {
+    const q = 'how to check my commission statement';
+    const r0 = S.driveReads(), a = S.call({code: 'test-team-code', op: 'ioask', question: q});
+    const parts = Object.keys(S.files).filter(n => /^nnaio_lib_\d\.json$/.test(n)).length;
+    assert.ok(parts >= 2); assert.strictEqual(S.driveReads() - r0, parts);
+    S.setDriveFail(403);
+    const b = S.call({code: 'test-team-code', op: 'ioask', question: q});
+    S.setDriveFail(0);
+    assert.deepStrictEqual(b.sources.map(x => x.h), a.sources.map(x => x.h), 'fallback (plain Drive read) gives the same sources');
+    assert.strictEqual(S.cache.io_noapi, '1'); delete S.cache.io_noapi;
+  });
+  t('file ids are remembered, and forgotten when the owner uploads a new library', () => {
+    S.call({code: 'test-team-code', op: 'ioask', question: 'how to change address'});
+    assert.ok(S.cache['fid:nnaio_lib_1.json']);
+    S.preload();
+    assert.ok(!S.cache['fid:nnaio_lib_1.json'] && !S.cache['fid:nnaio_pack.json']);
+    assert.ok(S.call({code: 'test-team-code', op: 'ioask', question: 'how to check my commission statement'}).sources.length);
+  });
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

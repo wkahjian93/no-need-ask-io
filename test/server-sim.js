@@ -10,6 +10,13 @@ const files = {};
 const file = name => ({getName: () => name, getBlob: () => ({getDataAsString: () => files[name]}), setContent: t => { files[name] = t; }, setTrashed: () => { delete files[name]; }, getId: () => name});
 const iter = list => { let i = 0; return {hasNext: () => i < list.length, next: () => list[i++]}; };
 const folderObj = {getId: () => 'f', getFilesByName: n => iter(n in files ? [file(n)] : []), createFile: (n, t) => { files[n] = t; return file(n); }, searchFiles: () => iter(Object.keys(files).map(file))};
+const cache = {};
+let driveReads = 0, driveFail = 0;
+const fakeDrive = r => { // Drive API read of one file by id (the sim's file id is its name)
+  driveReads++; const id = decodeURIComponent((r.url.match(/files\/([^?]+)\?alt=media/) || [])[1] || '');
+  if (driveFail) return {getResponseCode: () => driveFail, getContentText: () => '{}'};
+  return id in files ? {getResponseCode: () => 200, getContentText: () => files[id]} : {getResponseCode: () => 404, getContentText: () => '{}'};
+};
 const slug = q => q.toLowerCase().replace(/[^a-z0-9一-鿿]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 let aiCalls = 0, lastAI = null;
 let lastClaude = null, lastKbAI = null, lastPick = null, pickIds = ["5.4"];
@@ -45,13 +52,14 @@ const fakeOpenAI = (url, opt) => {
 };
 const ctx = {
   PropertiesService: {getScriptProperties: () => ({getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }})},
-  CacheService: {getScriptCache: () => ({get: () => null, put: () => {}})},
+  CacheService: {getScriptCache: () => ({get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; }})},
+  ScriptApp: {getOAuthToken: () => 'sim-token'},
   LockService: {getScriptLock: () => ({waitLock: () => {}, releaseLock: () => {}})},
   Utilities: {sleep: () => {}, formatDate: d => d.toISOString().slice(0, 10)},
   DriveApp: {getFolderById: () => folderObj, createFolder: () => folderObj},
   MimeType: {PLAIN_TEXT: 'text/plain'},
   ContentService: {MimeType: {JSON: 'json'}, createTextOutput: t => ({setMimeType: () => ({text: t})})},
-  UrlFetchApp: {fetch: fakeOpenAI}, console
+  UrlFetchApp: {fetch: fakeOpenAI, fetchAll: reqs => reqs.map(fakeDrive)}, console
 };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, '..', 'REDEFINE Form Filler', 'server', 'Code.gs'), 'utf8'), ctx);
@@ -64,7 +72,7 @@ function preload() {
     if (!r.ok) throw new Error('preload failed ' + f + ' ' + JSON.stringify(r));
   }
 }
-module.exports = {call, files, props, preload, aiCalls: () => aiCalls, lastAI: () => lastAI, lastClaude: () => lastClaude, lastKbAI: () => lastKbAI, lastPick: () => lastPick, setPick: v => { pickIds = v; lastPick = null; }, slug};
+module.exports = {call, files, props, preload, aiCalls: () => aiCalls, lastAI: () => lastAI, lastClaude: () => lastClaude, lastKbAI: () => lastKbAI, lastPick: () => lastPick, setPick: v => { pickIds = v; lastPick = null; }, slug, cache, driveReads: () => driveReads, setDriveFail: c => { driveFail = c; }};
 
 if (require.main === module) {
   if (process.argv.includes('--preload')) { preload(); console.log('preloaded team server files:', Object.keys(files).join(', ')); }
